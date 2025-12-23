@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Athlete Tracker | All Events</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --primary: #2563eb; --gold: #fbbf24; --danger: #ef4444; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 10px; }
+        .container { max-width: 1000px; margin: auto; }
+        
+        .card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+        label { font-size: 12px; font-weight: bold; color: #64748b; margin-bottom: 5px; display: block; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+        
+        .btn-main { background: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 15px; }
+
+        .player-card { background: white; padding: 20px; border-radius: 16px; margin-top: 25px; position: relative; border-top: 5px solid var(--primary); box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .del-player { position: absolute; top: 15px; right: 15px; background: #fee2e2; color: var(--danger); border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: bold; }
+
+        .pb-container { display: flex; flex-wrap: wrap; gap: 8px; margin: 15px 0; }
+        .pb-badge { background: #fffbeb; border: 1px solid var(--gold); padding: 6px 12px; border-radius: 10px; color: #92400e; font-size: 12px; font-weight: bold; }
+
+        .sport-section { margin-top: 25px; border-top: 1px solid #f1f5f9; padding-top: 15px; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; float: right; font-weight: bold; }
+        .up { background: #dcfce7; color: #166534; }
+        .down { background: #fee2e2; color: #991b1b; }
+
+        .history { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 12px; }
+        .history th { text-align: left; padding: 8px; background: #f8fafc; }
+        .history td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
+        .mini-del { color: var(--danger); background: none; border: none; cursor: pointer; text-decoration: underline; }
+
+        canvas { max-height: 250px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h2 style="margin-top:0">📋 New Entry</h2>
+        <div class="form-grid">
+            <div><label>Athlete Name</label><input type="text" id="pName" placeholder="Rajveer"></div>
+            <div>
+                <label>Event Category</label>
+                <select id="sName">
+                    <optgroup label="Sprints (Time)">
+                        <option value="60m Sprint">60m Sprint</option>
+                        <option value="100m Sprint">100m Sprint</option>
+                        <option value="200m Sprint">200m Sprint</option>
+                        <option value="400m Sprint">400m Sprint</option>
+                    </optgroup>
+                    <optgroup label="Middle/Long Distance (Time)">
+                        <option value="600m Run">600m Run</option>
+                        <option value="800m Run">800m Run</option>
+                        <option value="1500m Run">1500m Run</option>
+                        <option value="3000m Run">3000m Run</option>
+                        <option value="5000m Run">5000m Run</option>
+                        <option value="10000m Run">10000m Run</option>
+                    </optgroup>
+                    <optgroup label="Hurdles (Time)">
+                        <option value="110m Hurdles">110m Hurdles</option>
+                        <option value="400m Hurdles">400m Hurdles</option>
+                    </optgroup>
+                    <optgroup label="Jumps (Distance)">
+                        <option value="Long Jump">Long Jump</option>
+                        <option value="High Jump">High Jump</option>
+                        <option value="Triple Jump">Triple Jump</option>
+                        <option value="Pole Vault">Pole Vault</option>
+                    </optgroup>
+                    <optgroup label="Throws (Distance)">
+                        <option value="Javelin Throw">Javelin Throw</option>
+                        <option value="Shot Put">Shot Put</option>
+                        <option value="Discus Throw">Discus Throw</option>
+                        <option value="Hammer Throw">Hammer Throw</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div><label>Date</label><input type="date" id="pDate"></div>
+            <div><label>Score (Sec/Mtr)</label><input type="number" id="pScore" placeholder="0.00" step="0.01"></div>
+        </div>
+        <button class="btn-main" onclick="saveData()">Save Performance Record</button>
+    </div>
+
+    <div id="displayArea"></div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('athleteFinalMegaDB')) || {};
+
+    function saveData() {
+        const name = document.getElementById('pName').value.trim();
+        const sport = document.getElementById('sName').value;
+        const date = document.getElementById('pDate').value;
+        const score = parseFloat(document.getElementById('pScore').value);
+
+        if(!name || !date || isNaN(score)) return alert("Please fill all details!");
+
+        if(!db[name]) db[name] = {};
+        if(!db[name][sport]) db[name][sport] = [];
+
+        db[name][sport].push({id: Date.now(), date, score});
+        db[name][sport].sort((a,b) => new Date(a.date) - new Date(b.date));
+        
+        localStorage.setItem('athleteFinalMegaDB', JSON.stringify(db));
+        render();
+        document.getElementById('pScore').value = '';
+    }
+
+    function deletePlayer(name) {
+        if(confirm(`Delete all records for ${name}?`)) {
+            delete db[name];
+            localStorage.setItem('athleteFinalMegaDB', JSON.stringify(db));
+            render();
+        }
+    }
+
+    function deleteEntry(name, sport, id) {
+        db[name][sport] = db[name][sport].filter(e => e.id !== id);
+        if(db[name][sport].length === 0) delete db[name][sport];
+        if(Object.keys(db[name]).length === 0) delete db[name];
+        localStorage.setItem('athleteFinalMegaDB', JSON.stringify(db));
+        render();
+    }
+
+    function render() {
+        const area = document.getElementById('displayArea');
+        area.innerHTML = '';
+
+        for(let player in db) {
+            const card = document.createElement('div');
+            card.className = 'player-card';
+            
+            // PB Calculation
+            let pbSection = '<div class="pb-container">';
+            for(let sport in db[player]) {
+                const scores = db[player][sport].map(d => d.score);
+                const isTimed = sport.toLowerCase().includes('m ') || sport.toLowerCase().includes('run') || sport.toLowerCase().includes('hurdles');
+                const pb = isTimed ? Math.min(...scores) : Math.max(...scores);
+                pbSection += `<div class="pb-badge">⭐ ${sport} PB: ${pb}${isTimed?'s':'m'}</div>`;
+            }
+            pbSection += '</div>';
+
+            card.innerHTML = `<button class="del-player" onclick="deletePlayer('${player}')">Delete Athlete</button>
+                              <h2 style="margin:0">👤 ${player}</h2>${pbSection}`;
+
+            for(let sport in db[player]) {
+                const data = db[player][sport];
+                const isTimed = sport.toLowerCase().includes('m ') || sport.toLowerCase().includes('run') || sport.toLowerCase().includes('hurdles');
+                const first = data[0].score;
+                const last = data[data.length - 1].score;
+                let improving = isTimed ? last < first : last > first;
+                const chartId = `chart-${player}-${sport}`.replace(/\s+/g, '-');
+
+                let rows = data.map(d => `
+                    <tr>
+                        <td>${d.date}</td>
+                        <td><strong>${d.score}${isTimed?'s':'m'}</strong></td>
+                        <td><button class="mini-del" onclick="deleteEntry('${player}', '${sport}', ${d.id})">Delete</button></td>
+                    </tr>
+                `).join('');
+
+                card.innerHTML += `
+                    <div class="sport-section">
+                        <span class="badge ${improving ? 'up' : 'down'}">${improving ? 'IMPROVING' : 'DECLINING'}</span>
+                        <strong>🎯 ${sport} Graph</strong>
+                        <canvas id="${chartId}"></canvas>
+                        <table class="history">
+                            <thead><tr><th>Date</th><th>Score</th><th>Action</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                `;
+
+                setTimeout(() => {
+                    new Chart(document.getElementById(chartId), {
+                        type: 'line',
+                        data: {
+                            labels: data.map(d => d.date),
+                            datasets: [{ label: sport, data: data.map(d => d.score), borderColor: '#2563eb', fill: true, backgroundColor: 'rgba(37, 99, 235, 0.05)', tension: 0.3 }]
+                        },
+                        options: { scales: { y: { reverse: isTimed } }, plugins: { legend: { display: false } } }
+                    });
+                }, 0);
+            }
+            area.appendChild(card);
+        }
+    }
+    render();
+</script>
+</body>
+</html>
